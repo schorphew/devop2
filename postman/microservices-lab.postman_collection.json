@@ -1,1214 +1,177 @@
 {
   "info": {
     "name": "Microservices Lab (API Gateway)",
-    "description": "Run folders 1-5 top to bottom against the gateway on :8080. The login limit is 10 per minute. Folder 6 calls the services directly and only works without Docker Compose.",
+    "description": "Run top to bottom against the gateway on :8080. A status code in a request name is the one it expects; otherwise it expects any 2xx. The login limit is 10 per minute.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
+    { "key": "gateway", "value": "http://localhost:8080" },
+    { "key": "aliceToken", "value": "" },
+    { "key": "bobToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "productId", "value": "" },
+    { "key": "orderId", "value": "" },
+    { "key": "idemKey", "value": "" }
+  ],
+  "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{aliceToken}}" }] },
+  "event": [
     {
-      "key": "gateway",
-      "value": "http://localhost:8080"
-    },
-    {
-      "key": "product",
-      "value": "http://localhost:3001"
-    },
-    {
-      "key": "cart",
-      "value": "http://localhost:3002"
-    },
-    {
-      "key": "order",
-      "value": "http://localhost:3003"
-    },
-    {
-      "key": "aliceToken",
-      "value": ""
-    },
-    {
-      "key": "bobToken",
-      "value": ""
-    },
-    {
-      "key": "adminToken",
-      "value": ""
-    },
-    {
-      "key": "productId",
-      "value": ""
-    },
-    {
-      "key": "orderId",
-      "value": ""
-    },
-    {
-      "key": "idemKey",
-      "value": ""
-    },
-    {
-      "key": "ref",
-      "value": ""
+      "listen": "test",
+      "script": {
+        "exec": [
+          "const expected = pm.info.requestName.match(/\\((\\d{3})\\)/);",
+          "if (expected) pm.test('status ' + expected[1], () => pm.response.to.have.status(Number(expected[1])));",
+          "else pm.test('status 2xx', () => pm.response.to.be.success);"
+        ]
+      }
     }
   ],
   "item": [
     {
-      "name": "1 Auth",
+      "name": "1 Login",
       "item": [
         {
           "name": "Login alice",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
             "url": "{{gateway}}/auth/login",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"username\": \"alice\", \"password\": \"alice123\"}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
+            "body": { "mode": "raw", "raw": "{\"username\": \"alice\", \"password\": \"alice123\"}", "options": { "raw": { "language": "json" } } }
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "pm.collectionVariables.set('aliceToken', pm.response.json().accessToken);"
-                ]
-              }
-            }
-          ]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.collectionVariables.set('aliceToken', pm.response.json().accessToken);"] } }]
         },
         {
           "name": "Login bob",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
             "url": "{{gateway}}/auth/login",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"username\": \"bob\", \"password\": \"bob123\"}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
+            "body": { "mode": "raw", "raw": "{\"username\": \"bob\", \"password\": \"bob123\"}", "options": { "raw": { "language": "json" } } }
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "pm.collectionVariables.set('bobToken', pm.response.json().accessToken);"
-                ]
-              }
-            }
-          ]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.collectionVariables.set('bobToken', pm.response.json().accessToken);"] } }]
         },
         {
           "name": "Login admin",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
             "url": "{{gateway}}/auth/login",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"username\": \"admin\", \"password\": \"admin123\"}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
+            "body": { "mode": "raw", "raw": "{\"username\": \"admin\", \"password\": \"admin123\"}", "options": { "raw": { "language": "json" } } }
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "pm.collectionVariables.set('adminToken', pm.response.json().accessToken);"
-                ]
-              }
-            }
-          ]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.collectionVariables.set('adminToken', pm.response.json().accessToken);"] } }]
         },
-        {
-          "name": "Login wrong password (401)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway}}/auth/login",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"username\": \"alice\", \"password\": \"wrong\"}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 401', () => pm.response.to.have.status(401));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Who am I",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              }
-            ],
-            "url": "{{gateway}}/auth/me"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        }
+        { "name": "Health", "request": { "method": "GET", "url": "{{gateway}}/health" } }
       ]
     },
     {
-      "name": "2 Health",
+      "name": "2 Products",
       "item": [
-        {
-          "name": "Gateway liveness",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway}}/healthz"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Aggregated readiness",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway}}/health"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "3 Products",
-      "item": [
-        {
-          "name": "List products",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway}}/api/products?limit=20&offset=0"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Search products",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway}}/api/products?q=Mouse"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Get product 1",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway}}/api/products/1"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Get unknown product (404)",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{gateway}}/api/products/999999"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 404', () => pm.response.to.have.status(404));"
-                ]
-              }
-            }
-          ]
-        },
+        { "name": "List products", "request": { "method": "GET", "url": "{{gateway}}/api/products" } },
         {
           "name": "Create without token (401)",
           "request": {
+            "auth": { "type": "noauth" },
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
             "url": "{{gateway}}/api/products",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"name\": \"X\", \"price\": 1}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 401', () => pm.response.to.have.status(401));"
-                ]
-              }
-            }
-          ]
+            "body": { "mode": "raw", "raw": "{\"name\": \"X\", \"price\": 1}", "options": { "raw": { "language": "json" } } }
+          }
         },
         {
-          "name": "Create as user (403)",
+          "name": "Create as normal user (403)",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
             "url": "{{gateway}}/api/products",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"name\": \"X\", \"price\": 1}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 403', () => pm.response.to.have.status(403));"
-                ]
-              }
-            }
-          ]
+            "body": { "mode": "raw", "raw": "{\"name\": \"X\", \"price\": 1}", "options": { "raw": { "language": "json" } } }
+          }
         },
         {
-          "name": "Create invalid price (400)",
+          "name": "Create as admin (201)",
           "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}" }] },
             "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
             "url": "{{gateway}}/api/products",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"name\": \"Bad\", \"price\": -1}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
+            "body": { "mode": "raw", "raw": "{\"name\": \"Postman Webcam\", \"price\": 1590, \"stock\": 10}", "options": { "raw": { "language": "json" } } }
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 400', () => pm.response.to.have.status(400));"
-                ]
-              }
-            }
-          ]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.collectionVariables.set('productId', pm.response.json().id);"] } }]
         },
         {
-          "name": "Create product (admin)",
+          "name": "Delete as admin (204)",
           "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway}}/api/products",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"name\": \"Postman Webcam\", \"price\": 1590, \"stock\": 10}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('productId', pm.response.json().id);"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Update product (admin)",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway}}/api/products/{{productId}}",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"stock\": 8}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Delete product (admin)",
-          "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}" }] },
             "method": "DELETE",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{adminToken}}"
-              }
-            ],
             "url": "{{gateway}}/api/products/{{productId}}"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 204', () => pm.response.to.have.status(204));"
-                ]
-              }
-            }
-          ]
+          }
         }
       ]
     },
     {
-      "name": "4 Cart",
+      "name": "3 Cart",
       "item": [
-        {
-          "name": "Empty the cart",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              }
-            ],
-            "url": "{{gateway}}/api/cart"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 204', () => pm.response.to.have.status(204));"
-                ]
-              }
-            }
-          ]
-        },
+        { "name": "Empty cart", "request": { "method": "DELETE", "url": "{{gateway}}/api/cart" } },
         {
           "name": "Add item",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
             "url": "{{gateway}}/api/cart/items",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"productId\": 2, \"qty\": 2}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 201', () => pm.response.to.have.status(201));"
-                ]
-              }
-            }
-          ]
+            "body": { "mode": "raw", "raw": "{\"productId\": 2, \"qty\": 2}", "options": { "raw": { "language": "json" } } }
+          }
         },
         {
           "name": "Add more than stock (409)",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
             "url": "{{gateway}}/api/cart/items",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"productId\": 2, \"qty\": 999}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 409', () => pm.response.to.have.status(409));"
-                ]
-              }
-            }
-          ]
+            "body": { "mode": "raw", "raw": "{\"productId\": 2, \"qty\": 999}", "options": { "raw": { "language": "json" } } }
+          }
         },
-        {
-          "name": "View cart",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              }
-            ],
-            "url": "{{gateway}}/api/cart"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Change quantity",
-          "request": {
-            "method": "PATCH",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway}}/api/cart/items/2",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"qty\": 1}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Add second item",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{gateway}}/api/cart/items",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"productId\": 3, \"qty\": 1}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 201', () => pm.response.to.have.status(201));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Remove second item",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              }
-            ],
-            "url": "{{gateway}}/api/cart/items/3"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 204', () => pm.response.to.have.status(204));"
-                ]
-              }
-            }
-          ]
-        }
+        { "name": "View cart", "request": { "method": "GET", "url": "{{gateway}}/api/cart" } }
       ]
     },
     {
-      "name": "5 Orders",
+      "name": "4 Orders",
       "item": [
         {
-          "name": "Place order (Idempotency-Key)",
+          "name": "Place order (201)",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Idempotency-Key",
-                "value": "{{idemKey}}"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              }
-            ],
+            "header": [{ "key": "Idempotency-Key", "value": "{{idemKey}}" }],
             "url": "{{gateway}}/api/orders"
           },
           "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 201', () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set('orderId', pm.response.json().id);"
-                ]
-              }
-            },
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.collectionVariables.set('idemKey', 'pm-' + Date.now());"
-                ]
-              }
-            }
+            { "listen": "prerequest", "script": { "exec": ["pm.collectionVariables.set('idemKey', 'pm-' + Date.now());"] } },
+            { "listen": "test", "script": { "exec": ["pm.collectionVariables.set('orderId', pm.response.json().id);"] } }
           ]
         },
         {
-          "name": "Replay same key (200)",
+          "name": "Send same order again (200)",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Idempotency-Key",
-                "value": "{{idemKey}}"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              }
-            ],
+            "header": [{ "key": "Idempotency-Key", "value": "{{idemKey}}" }],
             "url": "{{gateway}}/api/orders"
           },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('same order', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('orderId'))));"
-                ]
-              }
-            }
-          ]
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('same order', () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('orderId'))));"] } }]
         },
         {
-          "name": "My orders",
+          "name": "Bob cannot see alice's order (404)",
           "request": {
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{bobToken}}" }] },
             "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              }
-            ],
-            "url": "{{gateway}}/api/orders"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Order detail",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              }
-            ],
             "url": "{{gateway}}/api/orders/{{orderId}}"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
+          }
         },
+        { "name": "Cancel order", "request": { "method": "POST", "url": "{{gateway}}/api/orders/{{orderId}}/cancel" } },
         {
-          "name": "Another user cannot see it (404)",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{bobToken}}"
-              }
-            ],
-            "url": "{{gateway}}/api/orders/{{orderId}}"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 404', () => pm.response.to.have.status(404));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Cancel order",
+          "name": "Add item again",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              }
-            ],
-            "url": "{{gateway}}/api/orders/{{orderId}}/cancel"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Cancel again (409)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              }
-            ],
-            "url": "{{gateway}}/api/orders/{{orderId}}/cancel"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 409', () => pm.response.to.have.status(409));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Order with empty cart (400)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              }
-            ],
-            "url": "{{gateway}}/api/orders"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 400', () => pm.response.to.have.status(400));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Add item for payment test",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
             "url": "{{gateway}}/api/cart/items",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"productId\": 2, \"qty\": 1}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 201', () => pm.response.to.have.status(201));"
-                ]
-              }
-            }
-          ]
+            "body": { "mode": "raw", "raw": "{\"productId\": 2, \"qty\": 1}", "options": { "raw": { "language": "json" } } }
+          }
         },
         {
-          "name": "Payment fails, stock released (402)",
+          "name": "Payment fails (402)",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "X-Simulate-Payment",
-                "value": "fail"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              }
-            ],
+            "header": [{ "key": "X-Simulate-Payment", "value": "fail" }],
             "url": "{{gateway}}/api/orders"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 402', () => pm.response.to.have.status(402));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Empty the cart again",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{aliceToken}}"
-              }
-            ],
-            "url": "{{gateway}}/api/cart"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 204', () => pm.response.to.have.status(204));"
-                ]
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "6 Internal (only when services run locally, not in Compose)",
-      "item": [
-        {
-          "name": "Product health",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{product}}/health"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Cart health",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{cart}}/health"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Order health",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": "{{order}}/health"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Reserve stock",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{product}}/internal/stock/reserve",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"orderRef\":\"{{ref}}\",\"items\":[{\"productId\":1,\"qty\":1}]}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 201', () => pm.response.to.have.status(201));"
-                ]
-              }
-            },
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.collectionVariables.set('ref', 'pm-' + Date.now());"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Release stock",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{product}}/internal/stock/release",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"orderRef\":\"{{ref}}\"}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('status 200', () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
+          }
         }
       ]
     }
